@@ -7,5 +7,9 @@ export default defineConfig({
   server: {
     port: 1420,
     strictPort: true,
+    // Rust artifacts lock files while compiling; watching them crashes dev with EBUSY.
+    watch: {
+      ignored: ["**/src-tauri/**"],
+    },
   },
 });

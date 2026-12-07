@@ -25,7 +25,10 @@ export default function HomePage() {
   return (
     <main className="shell">
       <header className="topbar">
-        <a className="wordmark" href="#home" aria-label="Xpound home">xpound<span>.</span></a>
+        <a className="brand" href="#home" aria-label="Xpound home">
+          <span className="logo-mark" aria-hidden="true">XP</span>
+          <span className="wordmark">xpound<span>.</span></span>
+        </a>
         <span className="status"><i /> WORKSPACE</span>
       </header>
       <section className="workspace" id="home">

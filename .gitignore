@@ -8,3 +8,4 @@ __pycache__/
 *.py[cod]
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
+dev.log
