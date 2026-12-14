@@ -1,9 +1,13 @@
 # Architecture
 
-Xpound is split into a desktop client and an HTTP API.
+Xpound is a Python application with a desktop UI and an HTTP API.
 
-- `desktop/` contains the React + TypeScript interface, built by Vite and hosted in a Tauri v2 webview.
-- `backend/` contains the FastAPI application. The `/api/generate` route validates a summary and delegates draft creation to `app.services.ai`.
-- The desktop client reads `VITE_API_URL` at build time and defaults to `http://127.0.0.1:8000`.
+- `desktop/` contains the Flet desktop app, split into MVC folders:
+  - `main.py` boots the app and wires dependencies.
+  - `models/` contains draft-generation logic (calls the backend service).
+  - `views/` contains the Flet UI.
+  - `controllers/` coordinates user actions between model and view.
+- `backend/` contains the core draft logic and a FastAPI application. The `/api/generate` route validates a summary and delegates draft creation to `app.services.ai`.
+- `backend/app/services/ai.py` calls an OpenAI-compatible chat completions API when `AI_API_KEY` is configured, and falls back to a deterministic placeholder draft otherwise.
 
-The current generation service is a deterministic placeholder. A model provider can be added behind `create_draft` without changing the route or client contract.
+The desktop UI imports the backend service directly, so it can run as a standalone Python app without starting the HTTP server. The FastAPI route remains available for API use.

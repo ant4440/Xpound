@@ -2,8 +2,8 @@
 
 Set ``AI_API_KEY`` to call an OpenAI-compatible chat completions endpoint.
 Without a key the service returns a deterministic placeholder so the app stays
-runnable offline. When the configured model is overloaded (HTTP 503) the request
-is retried once with ``FALLBACK_MODEL`` instead of failing.
+runnable offline. When the configured model is temporarily unavailable, the
+request is retried once with ``AI_FALLBACK_MODEL`` (or the default fallback).
 """
 
 import os
@@ -12,8 +12,9 @@ import httpx
 
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
-FALLBACK_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite"
 REQUEST_TIMEOUT_SECONDS = 30.0
+RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 
 SYSTEM_PROMPT = (
     "You are a careful editor for a writing app called Xpound. "
@@ -28,11 +29,16 @@ class AIServiceError(RuntimeError):
     """The configured provider did not return a usable draft."""
 
 
+def _configured_fallback_model() -> str:
+    return os.environ.get("AI_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL).strip() or DEFAULT_FALLBACK_MODEL
+
+
 def _model_chain(primary: str) -> list[str]:
     """Try ``primary`` first, then the fallback unless it is the same model."""
     models = [primary]
-    if FALLBACK_MODEL not in models:
-        models.append(FALLBACK_MODEL)
+    fallback = _configured_fallback_model()
+    if fallback not in models:
+        models.append(fallback)
     return models
 
 
@@ -70,11 +76,11 @@ def create_draft(summary: str) -> str:
         try:
             draft = _request_draft(base_url, api_key, model, summary)
         except httpx.HTTPStatusError as exc:
-            # 503 means the model is temporarily overloaded, so the next model may still work.
-            if exc.response.status_code != 503:
-                raise AIServiceError("The model provider rejected the request") from exc
-            last_error = exc
-            continue
+            status_code = exc.response.status_code
+            if status_code in RETRYABLE_STATUS_CODES:
+                last_error = exc
+                continue
+            raise AIServiceError(f"The model provider rejected the request (HTTP {status_code})") from exc
         except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
             raise AIServiceError("The model provider request failed") from exc
 

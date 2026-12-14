@@ -1,12 +1,12 @@
 @echo off
-REM Starts both halves of Xpound: the FastAPI backend and the Tauri desktop window.
+REM Starts Xpound (Python desktop UI).
 REM Run from anywhere by double-clicking, or: dev.cmd
 
 setlocal
 
 if not exist "%~dp0backend\.venv\Scripts\activate.bat" (
     echo Backend virtualenv missing. Create it first:
-    echo   cd backend ^&^& python -m venv .venv ^&^& .venv\Scripts\pip install -e ".[dev]"
+    echo   cd backend ^&^& python -m venv .venv ^&^& .venv\Scripts\pip install -e ".[dev]" ^&^& .venv\Scripts\pip install -r ..\desktop\requirements.txt
     exit /b 1
 )
 
@@ -16,15 +16,8 @@ if "%AI_API_KEY%"=="" (
     echo.
 )
 
-echo Starting Xpound API in a new window...
-start "Xpound API" /D "%~dp0backend" cmd /k ".venv\Scripts\activate.bat && uvicorn app.main:app --reload"
-
-REM Rust is often installed for the user only, so a fresh shell may not have it on PATH.
-where cargo >nul 2>nul
-if errorlevel 1 set "PATH=%USERPROFILE%\.cargo\bin;%PATH%"
-
-echo Starting the desktop app...
-cd /d "%~dp0desktop"
-call npm run tauri dev
+echo Starting Xpound...
+cd /d "%~dp0"
+call backend\.venv\Scripts\python.exe desktop\main.py
 
 endlocal
