@@ -11,6 +11,8 @@ from pathlib import Path
 import flet as ft
 import httpx
 
+from app.services.reference_books import search_reference_books
+
 
 def load_env_file(path: Path) -> None:
     """Read KEY=VALUE lines from a local .env file. Existing env vars win."""
@@ -75,7 +77,10 @@ SYSTEM_PROMPT = (
     "Use short headings and fenced code blocks where they help. "
     "Always put a blank line before and after a table or a list so it renders correctly. "
     "Use the web_search tool when the user asks about recent events or facts that may have changed, "
-    "and cite the links you used."
+    "and cite the links you used. "
+    "You can also use search_reference_books to search the local reference books in the backend. "
+    "Use it only when the user asks about a book, an author, or a topic where a book's lessons or passages would help. "
+    "Do not use it for unrelated requests. When you refer to a passage, name the book and section, and never invent quotes."
 )
 
 TOOLS = [
@@ -105,6 +110,27 @@ TOOLS = [
                     "limit": {
                         "type": "integer",
                         "description": "How many results to return, from 1 to 10. Default 5.",
+                    },
+                },
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "search_reference_books",
+            "description": "Search the local reference books in the backend and return the best matching passages with book and section names. Use only when a book or its ideas are relevant.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "The topic, concept, person, or phrase to look up in the reference books.",
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "description": "How many passages to return, from 1 to 8. Default 4.",
                     },
                 },
                 "required": ["query"],
@@ -166,6 +192,19 @@ def execute_tool(name: str, arguments: dict) -> str:
         except (httpx.HTTPError, ValueError, TypeError) as exc:
             return json.dumps({"error": f"Google search failed: {exc}"})
         return json.dumps({"results": results})
+    if name == "search_reference_books":
+        query = str(arguments.get("query") or "").strip()
+        if not query:
+            return json.dumps({"error": "Missing search query."})
+        try:
+            limit = int(arguments.get("limit", 4))
+        except (TypeError, ValueError):
+            limit = 4
+        try:
+            passages = search_reference_books(query, limit)
+        except OSError as exc:
+            return json.dumps({"error": f"Reference book search failed: {exc}"})
+        return json.dumps({"results": [passage.as_dict() for passage in passages]})
     return json.dumps({"error": f"Unknown tool: {name}"})
 
 
