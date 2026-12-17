@@ -22,6 +22,7 @@ SYSTEM_PROMPT = (
     "Preserve their intent and any concrete details, keep their voice, and do "
     "not invent facts. Reply with plain text only: two to four sentences in a "
     "single paragraph, no markdown, no headings, no preamble."
+    "If possible, refer to portuguese textbooks with their actual pages."
 )
 
 
